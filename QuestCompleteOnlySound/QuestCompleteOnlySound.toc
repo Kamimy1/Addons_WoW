@@ -1,0 +1,6 @@
+## Interface: 120007
+## Title: QuestCompleteOnlySound
+## Notes: Plays a custom sound when a quest's objectives are completed.
+## Version: 1.1.1
+
+QuestCompleteOnlySound.lua
