@@ -1,21 +1,68 @@
-local ADDON_NAME = ...
+-- QuestCompleteOnlySound
+-- Plays a custom sound the moment a quest's objectives become fully complete.
+--
+-- ADDON_NAME: the folder/addon name, provided automatically by the client.
+-- ns: a private table shared across every file of this addon (the second
+--     vararg). We use it to expose a couple of things to the options panel
+--     (QuestCompleteOnlySound_Options.lua) without creating extra globals.
+local ADDON_NAME, ns = ...
+
+-- Full path to the bundled sound file.
 local SOUND_FILE = "Interface\\AddOns\\" .. ADDON_NAME .. "\\QuestComple_Sound.ogg"
 
+-- Default values used the first time the addon runs (before QCOSDB exists)
+-- and to backfill any missing keys after an update.
+local DEFAULTS = {
+    enabled = true,
+    volume = 100,
+}
+ns.DEFAULTS = DEFAULTS
+
 local frame = CreateFrame("Frame")
+
+-- Tracks whether we've already seen each quest reach a "complete" state,
+-- keyed by questID. This is what lets us detect the incomplete -> complete
+-- transition instead of firing every time the quest log updates.
 local questStates = {}
+
+-- QUEST_LOG_UPDATE can fire many times in quick succession (e.g. while
+-- loading in, or when several quests update at once). These two variables
+-- let us collapse a burst of events into a single scan.
 local scanPending = false
 local pendingCanPlaySound = false
 
+-- Plays the completion sound at the volume stored in QCOSDB.volume (0-100).
+--
+-- The WoW API has no way to set a volume per PlaySoundFile call, so as a
+-- workaround we temporarily override the "Master" sound channel's cvar,
+-- play the file, then restore the player's original volume a few seconds
+-- later (once the short sound has finished playing). This briefly affects
+-- overall game volume, but the sound is short enough that it's unnoticeable.
 local function PlayQuestCompleteSound()
-    PlaySoundFile(SOUND_FILE, "Master")
-end
+    local volume = (QCOSDB and QCOSDB.volume) or DEFAULTS.volume
+    local previousVolume = GetCVar("Sound_MasterVolume")
 
+    SetCVar("Sound_MasterVolume", volume / 100)
+    PlaySoundFile(SOUND_FILE, "Master")
+
+    C_Timer.After(5, function()
+        SetCVar("Sound_MasterVolume", previousVolume)
+    end)
+end
+ns.PlayQuestCompleteSound = PlayQuestCompleteSound
+
+-- Prints the list of available slash commands to chat.
 local function PrintHelp()
     print("|cff33ff99QuestCompleteOnlySound|r commands:")
     print("|cff00ff00/qcos soundtesting|r - Test the quest complete sound.")
     print("|cff00ff00/qcos help|r - Show available commands.")
 end
 
+-- Returns whether every objective of the given quest is finished.
+-- Return values:
+--   true  -> quest exists and all objectives are finished
+--   false -> quest exists but at least one objective is unfinished
+--   nil   -> quest has no trackable objectives (ignore it)
 local function GetQuestObjectiveState(questID)
     if not questID or not C_QuestLog or not C_QuestLog.GetQuestObjectives then
         return nil
@@ -35,6 +82,13 @@ local function GetQuestObjectiveState(questID)
     return true
 end
 
+-- Walks the full quest log and plays the sound for any quest that just
+-- transitioned from "not complete" to "complete" since the last scan.
+--
+-- canPlaySound: when false, the scan only records current quest states
+-- without playing anything. This is used for the initial login scan and
+-- for QUEST_ACCEPTED, so newly accepted or already-complete quests don't
+-- trigger a sound the first time we see them.
 local function ScanQuestLog(canPlaySound)
     if not C_QuestLog or not C_QuestLog.GetNumQuestLogEntries then
         return
@@ -50,6 +104,9 @@ local function ScanQuestLog(canPlaySound)
             local objectiveState = GetQuestObjectiveState(questID)
 
             if objectiveState ~= nil then
+                -- Only flag a "completed" transition if we previously knew
+                -- this quest was NOT complete (or hadn't seen it yet) and it
+                -- is now complete.
                 if canPlaySound and questStates[questID] ~= true and objectiveState == true then
                     shouldPlaySound = true
                 end
@@ -59,13 +116,20 @@ local function ScanQuestLog(canPlaySound)
         end
     end
 
-    if shouldPlaySound then
+    -- Respect the "enabled" toggle from the options panel. QCOSDB may not
+    -- exist yet (e.g. very first load before ADDON_LOADED runs), in which
+    -- case we default to enabled.
+    if shouldPlaySound and (not QCOSDB or QCOSDB.enabled ~= false) then
         PlayQuestCompleteSound()
     end
 end
 
+-- Debounces quest log scans: several QUEST_LOG_UPDATE events firing in the
+-- same frame/tick only result in a single scan 0.2s later.
 local function QueueScan(canPlaySound)
     if scanPending then
+        -- If any queued call says "don't play a sound", keep it that way,
+        -- so we never play a sound for an update we were told to ignore.
         pendingCanPlaySound = pendingCanPlaySound and canPlaySound
         return
     end
@@ -81,23 +145,54 @@ local function QueueScan(canPlaySound)
     end)
 end
 
+frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("QUEST_ACCEPTED")
 frame:RegisterEvent("QUEST_LOG_UPDATE")
 frame:RegisterEvent("QUEST_REMOVED")
 
 frame:SetScript("OnEvent", function(_, event, ...)
+    if event == "ADDON_LOADED" then
+        local loadedAddonName = ...
+        if loadedAddonName == ADDON_NAME then
+            -- QCOSDB is the SavedVariable declared in the .toc file. Create
+            -- it on first run and backfill any missing keys (e.g. after an
+            -- addon update that adds a new setting).
+            QCOSDB = QCOSDB or {}
+            if QCOSDB.enabled == nil then
+                QCOSDB.enabled = DEFAULTS.enabled
+            end
+            if QCOSDB.volume == nil then
+                QCOSDB.volume = DEFAULTS.volume
+            end
+
+            -- If the options panel already built its widgets, make sure
+            -- they reflect the saved values now that QCOSDB is ready.
+            if ns.RefreshOptionsUI then
+                ns.RefreshOptionsUI()
+            end
+        end
+        return
+    end
+
     if event == "PLAYER_LOGIN" then
+        -- Initial scan on login: record the current state of every quest
+        -- without playing a sound, so already-complete quests don't trigger
+        -- it the moment you log in.
         ScanQuestLog(false)
         return
     end
 
     if event == "QUEST_ACCEPTED" then
+        -- Newly accepted quests shouldn't play a sound even if they happen
+        -- to start in a completed state.
         QueueScan(false)
         return
     end
 
     if event == "QUEST_REMOVED" then
+        -- Forget the state of a quest once it's turned in/abandoned, so if
+        -- it's picked up again later it's treated as a fresh quest.
         local questID = ...
         if questID then
             questStates[questID] = nil
@@ -106,6 +201,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     end
 
     if event == "QUEST_LOG_UPDATE" then
+        -- Regular quest progress updates: allowed to trigger the sound.
         QueueScan(true)
     end
 end)
@@ -116,6 +212,8 @@ SlashCmdList["QCOS"] = function(message)
     message = string.match(message, "^%s*(.-)%s*$")
 
     if message == "soundtesting" then
+        -- Always plays, even if the sound is disabled in the options panel,
+        -- since this is an explicit manual test.
         PlayQuestCompleteSound()
     elseif message == "help" then
         PrintHelp()

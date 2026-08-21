@@ -7,11 +7,14 @@ It does only one thing automatically: when a quest changes from incomplete to co
 ## Features
 
 - Plays a custom OGG sound when a quest is completed
+- Options panel under **Options -> AddOns -> QCOS** with:
+  - A checkbox to enable/disable the automatic sound
+  - A volume slider (0-100)
+  - A "Test sound" button that plays the sound at the current volume
 - Includes `/qcos soundtesting` to test the sound manually
 - Includes `/qcos help` to show available commands
-- No settings
 - No automatic chat messages
-- No UI changes
+- No UI changes outside of its own options panel
 - Does not modify the quest tracker
 - Does not add, remove, or track quests
 - Lightweight and simple
@@ -31,8 +34,19 @@ The folder should contain:
 ```text
 QuestCompleteOnlySound.toc
 QuestCompleteOnlySound.lua
+QuestCompleteOnlySound_Options.lua
 QuestComple_Sound.ogg
 ```
+
+## Settings
+
+Open **Options -> AddOns -> QCOS** in-game to access the settings panel:
+
+- **Enable quest complete sound** — toggles the automatic sound on quest completion. This does not affect the manual `/qcos soundtesting` command, which always plays.
+- **Volume** — sets the volume (0-100) used both for the automatic sound and for manual testing.
+- **Test Sound** — plays the sound immediately at the current volume, without needing to complete a quest.
+
+Settings are saved per account (`QCOSDB` SavedVariable) and persist between sessions.
 
 ## Notes
 
@@ -45,8 +59,14 @@ Available slash commands:
 /qcos help
 ```
 
-`/qcos soundtesting` plays the sound manually so you can test that the OGG file is working.
+`/qcos soundtesting` plays the sound manually (at the volume set in the options panel) so you can test that the OGG file is working. This works even if the automatic sound is disabled.
 
 `/qcos help` shows the available commands in chat.
 
 The addon is designed for Retail World of Warcraft.
+
+## Bug reports / feedback
+
+Found a bug or have a suggestion? Leave a comment on the CurseForge page:
+
+https://www.curseforge.com/wow/addons/questcompleteonlysound
