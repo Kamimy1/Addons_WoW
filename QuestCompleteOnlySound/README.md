@@ -19,7 +19,7 @@ It does only one thing automatically: when a quest changes from incomplete to co
 - Does not add, remove, or track quests
 - Lightweight and simple
 
-## Installation
+## Installation (if not using curseforge)
 
 1. Download the addon ZIP.
 2. Extract it into your World of Warcraft AddOns folder.
