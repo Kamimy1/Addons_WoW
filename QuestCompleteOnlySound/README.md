@@ -2,7 +2,9 @@
 
 QuestCompleteOnlySound is a tiny World of Warcraft addon that plays a custom sound when a quest's objectives are completed.
 
-It does only one thing automatically: when a quest changes from incomplete to complete, it plays `QuestComple_Sound.ogg`.
+It does only one thing automatically: when a quest changes from incomplete to complete, it plays `QuestComplete_Sound.ogg`.
+
+Sound from Carbonite!!
 
 ## Features
 
@@ -35,7 +37,7 @@ The folder should contain:
 QuestCompleteOnlySound.toc
 QuestCompleteOnlySound.lua
 QuestCompleteOnlySound_Options.lua
-QuestComple_Sound.ogg
+QuestComplete_Sound.ogg
 ```
 
 ## Settings
@@ -70,3 +72,7 @@ The addon is designed for Retail World of Warcraft.
 Found a bug or have a suggestion? Leave a comment on the CurseForge page:
 
 https://www.curseforge.com/wow/addons/questcompleteonlysound
+
+Also on Wago:
+
+https://addons.wago.io/addons/quest-complete-only-sound

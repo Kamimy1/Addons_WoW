@@ -7,6 +7,7 @@
 local ADDON_NAME, ns = ...
 
 local CURSEFORGE_URL = "https://www.curseforge.com/wow/addons/questcompleteonlysound"
+local WAGO_URL = "https://addons.wago.io/addons/quest-complete-only-sound"
 
 -- ============================================================
 -- Panel frame
@@ -21,6 +22,7 @@ title:SetText("QuestCompleteOnlySound")
 
 local subtitle = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+subtitle:SetText("It works!")
 
 -- ------------------------------------------------------------
 -- Guide box: short explanation of what the addon does and how
@@ -55,27 +57,33 @@ local bugsBody = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall"
 bugsBody:SetPoint("TOPLEFT", bugsHeader, "BOTTOMLEFT", 0, -8)
 bugsBody:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
 bugsBody:SetJustifyH("LEFT")
-bugsBody:SetText("You can report it by leaving a comment on the CurseForge page:")
+bugsBody:SetText("You can report it by leaving a comment on the CurseForge or Wago page:")
 
-local curseForgeLink = CreateFrame("EditBox", "QCOSCurseForgeLink", panel)
-curseForgeLink:SetPoint("TOPLEFT", bugsBody, "BOTTOMLEFT", 0, -6)
-curseForgeLink:SetSize(420, 20)
-curseForgeLink:SetAutoFocus(false)
-curseForgeLink:SetFontObject("GameFontHighlightSmall")
-curseForgeLink:SetText(CURSEFORGE_URL)
-curseForgeLink:SetCursorPosition(0)
-curseForgeLink:SetScript("OnEscapePressed", curseForgeLink.ClearFocus)
-curseForgeLink:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
 -- Read-only-ish: an EditBox is used (instead of a plain FontString) so the
 -- player can select and copy the URL to paste it in a browser.
-curseForgeLink:SetScript("OnChar", function(self) self:SetText(CURSEFORGE_URL) end)
+local function CreateLinkEditBox(name, anchorTo, url)
+    local editBox = CreateFrame("EditBox", name, panel)
+    editBox:SetPoint("TOPLEFT", anchorTo, "BOTTOMLEFT", 0, -6)
+    editBox:SetSize(420, 20)
+    editBox:SetAutoFocus(false)
+    editBox:SetFontObject("GameFontHighlightSmall")
+    editBox:SetText(url)
+    editBox:SetCursorPosition(0)
+    editBox:SetScript("OnEscapePressed", editBox.ClearFocus)
+    editBox:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    editBox:SetScript("OnChar", function(self) self:SetText(url) end)
+    return editBox
+end
+
+local curseForgeLink = CreateLinkEditBox("QCOSCurseForgeLink", bugsBody, CURSEFORGE_URL)
+local wagoLink = CreateLinkEditBox("QCOSWagoLink", curseForgeLink, WAGO_URL)
 
 -- ------------------------------------------------------------
 -- Checkbox: enable / disable
 -- ------------------------------------------------------------
 
 local enabledCheckbox = CreateFrame("CheckButton", "QCOSEnabledCheckbox", panel, "UICheckButtonTemplate")
-enabledCheckbox:SetPoint("TOPLEFT", curseForgeLink, "BOTTOMLEFT", -2, -20)
+enabledCheckbox:SetPoint("TOPLEFT", wagoLink, "BOTTOMLEFT", -2, -20)
 enabledCheckbox.Text:SetText("Enable quest complete sound")
 
 -- ------------------------------------------------------------

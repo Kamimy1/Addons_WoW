@@ -8,7 +8,7 @@
 local ADDON_NAME, ns = ...
 
 -- Full path to the bundled sound file.
-local SOUND_FILE = "Interface\\AddOns\\" .. ADDON_NAME .. "\\QuestComple_Sound.ogg"
+local SOUND_FILE = "Interface\\AddOns\\" .. ADDON_NAME .. "\\QuestComplete_Sound.ogg"
 
 -- Default values used the first time the addon runs (before QCOSDB exists)
 -- and to backfill any missing keys after an update.
