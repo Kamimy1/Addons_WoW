@@ -45,7 +45,7 @@ QuestComplete_Sound.ogg
 Open **Options -> AddOns -> QCOS** in-game to access the settings panel:
 
 - **Enable quest complete sound** — toggles the automatic sound on quest completion. This does not affect the manual `/qcos soundtesting` command, which always plays.
-- **Volume** — sets the volume (0-100) used both for the automatic sound and for manual testing.
+- **Volume** — sets the volume (0-100) used both for the automatic sound and for manual testing, as a percentage of your in-game master volume (100 = same as your game volume; it never makes the game louder).
 - **Test Sound** — plays the sound immediately at the current volume, without needing to complete a quest.
 
 Settings are saved per account (`QCOSDB` SavedVariable) and persist between sessions.

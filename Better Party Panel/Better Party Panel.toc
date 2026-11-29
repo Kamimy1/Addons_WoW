@@ -1,0 +1,13 @@
+## Interface: 120105
+## Title: Better Party Panel
+## Notes: A clean, movable replacement for Blizzard's party/raid panel.
+## Notes-esES: Un panel de grupo limpio y movible que sustituye al de Blizzard.
+## Notes-esMX: Un panel de grupo limpio y movible que sustituye al de Blizzard.
+## Author: Kamimy
+## Version: 1.0.0
+## SavedVariables: BetterPartyPanelDB
+
+Locales.lua
+Core.lua
+Panel.lua
+Options.lua

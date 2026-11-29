@@ -31,22 +31,54 @@ local questStates = {}
 local scanPending = false
 local pendingCanPlaySound = false
 
+-- How long (seconds) the master volume stays reduced while the sound plays.
+local SOUND_DURATION = 3
+
+-- The player's real master volume while we have it temporarily lowered
+-- (nil when we're not touching it), plus a counter so that overlapping
+-- plays only restore the volume after the LAST one finishes.
+local savedMasterVolume = nil
+local restoreToken = 0
+
+local function RestoreMasterVolume()
+    if savedMasterVolume ~= nil then
+        SetCVar("Sound_MasterVolume", savedMasterVolume)
+        savedMasterVolume = nil
+    end
+end
+ns.RestoreMasterVolume = RestoreMasterVolume
+
 -- Plays the completion sound at the volume stored in QCOSDB.volume (0-100).
 --
--- The WoW API has no way to set a volume per PlaySoundFile call, so as a
--- workaround we temporarily override the "Master" sound channel's cvar,
--- play the file, then restore the player's original volume a few seconds
--- later (once the short sound has finished playing). This briefly affects
--- overall game volume, but the sound is short enough that it's unnoticeable.
+-- The WoW API has no way to set a volume per PlaySoundFile call. The slider
+-- is therefore a percentage of the player's OWN master volume: at 100 we
+-- don't touch any cvar at all, and below 100 we temporarily scale the master
+-- volume down (never up) and restore it once the short sound has finished.
 local function PlayQuestCompleteSound()
     local volume = (QCOSDB and QCOSDB.volume) or DEFAULTS.volume
-    local previousVolume = GetCVar("Sound_MasterVolume")
+    volume = math.max(0, math.min(100, volume))
 
-    SetCVar("Sound_MasterVolume", volume / 100)
+    if volume >= 100 then
+        -- Play at the player's normal game volume, no cvar changes needed.
+        PlaySoundFile(SOUND_FILE, "Master")
+        return
+    end
+
+    -- Only capture the real volume if we aren't already overriding it
+    -- (otherwise a second sound would "save" our lowered value).
+    if savedMasterVolume == nil then
+        savedMasterVolume = tonumber(GetCVar("Sound_MasterVolume")) or 1
+    end
+
+    SetCVar("Sound_MasterVolume", savedMasterVolume * volume / 100)
     PlaySoundFile(SOUND_FILE, "Master")
 
-    C_Timer.After(5, function()
-        SetCVar("Sound_MasterVolume", previousVolume)
+    restoreToken = restoreToken + 1
+    local myToken = restoreToken
+    C_Timer.After(SOUND_DURATION, function()
+        if myToken == restoreToken then
+            RestoreMasterVolume()
+        end
     end)
 end
 ns.PlayQuestCompleteSound = PlayQuestCompleteSound
@@ -150,8 +182,16 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("QUEST_ACCEPTED")
 frame:RegisterEvent("QUEST_LOG_UPDATE")
 frame:RegisterEvent("QUEST_REMOVED")
+frame:RegisterEvent("PLAYER_LOGOUT")
 
 frame:SetScript("OnEvent", function(_, event, ...)
+    if event == "PLAYER_LOGOUT" then
+        -- Never let a temporarily lowered volume get saved to the config
+        -- if the player logs out / reloads while the sound is playing.
+        RestoreMasterVolume()
+        return
+    end
+
     if event == "ADDON_LOADED" then
         local loadedAddonName = ...
         if loadedAddonName == ADDON_NAME then

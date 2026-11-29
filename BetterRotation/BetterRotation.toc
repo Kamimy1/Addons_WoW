@@ -1,0 +1,8 @@
+## Interface: 120100
+## Title: BetterRotation
+## Notes: Custom action bar glow rotation helper.
+## Author: Marta & Codex
+## Version: 0.1.0
+## SavedVariables: BetterRotationDB
+
+Core.lua
